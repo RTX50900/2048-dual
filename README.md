@@ -25,7 +25,7 @@
 
 | 鸿蒙风格 | 统计面板 | 5×5 |
 | --- | --- | --- |
-| ![鸿蒙](docs/shot-tablet.png) | ![统计](docs/shot-stats.png) | ![5x5](docs/shot-5x5.png) |
+| ![鸿蒙](docs/shot-hos.png) | ![统计](docs/shot-stats.png) | ![5x5](docs/shot-5x5.png) |
 
 ## 安装
 

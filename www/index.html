@@ -13,21 +13,6 @@
 <div class="app" id="app">
   <div class="bg" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 
-  <header class="head">
-    <div class="titles">
-      <p class="eyebrow"><span id="modeLabel">经典</span></p>
-      <h1>2048</h1>
-      <p class="meta">
-        <span>步数 <b id="moves">0</b></span><i></i>
-        <span>用时 <b id="clock">00:00</b></span>
-        <span class="combo" id="comboChip" hidden>×<b id="comboVal">1.0</b></span>
-      </p>
-    </div>
-    <div class="scores">
-      <div class="score"><span>分数</span><b id="score">0</b><em>最高 <i id="best">0</i></em><div id="gainBox"></div></div>
-      <div class="score"><span>最大</span><b id="maxTile">0</b><em>目标 <i id="targetLabel">2048</i></em></div>
-    </div>
-  </header>
 
   <section class="stage">
     <div class="board" id="board" tabindex="0" role="grid" aria-label="棋盘">
@@ -50,6 +35,22 @@
     </div>
   </section>
 
+  <div class="side">
+  <header class="head">
+    <div class="titles">
+      <p class="eyebrow"><span id="modeLabel">经典</span></p>
+      <h1>2048</h1>
+      <p class="meta">
+        <span>步数 <b id="moves">0</b></span><i></i>
+        <span>用时 <b id="clock">00:00</b></span>
+        <span class="combo" id="comboChip" hidden>×<b id="comboVal">1.0</b></span>
+      </p>
+    </div>
+    <div class="scores">
+      <div class="score"><span>分数</span><b id="score">0</b><em>最高 <i id="best">0</i></em><div id="gainBox"></div></div>
+      <div class="score"><span>最大</span><b id="maxTile">0</b><em>目标 <i id="targetLabel">2048</i></em></div>
+    </div>
+  </header>
   <div class="tools" id="tools">
     <div class="seg" id="sizeTabs" role="tablist" aria-label="棋盘尺寸">
       <button type="button" data-size="3" role="tab" aria-selected="false">3×3</button>
@@ -85,6 +86,9 @@
       <span>设置</span>
     </button>
   </nav>
+  </div>
+
+
 
   <p class="hint">方向键 / WASD · 手机滑动 · 每一步只合并一次</p>
 </div>

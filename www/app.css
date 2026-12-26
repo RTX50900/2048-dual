@@ -80,6 +80,14 @@ body[data-theme="glass"] .bg i { opacity: .58; }
 @media (max-height: 720px) { .app { gap: 10px; padding-top: calc(10px + env(safe-area-inset-top)); } }
 
 /* ---------- 头部 ---------- */
+.side { display: contents; }
+.head { order: 1; flex: 0 0 auto; }
+.stage { order: 2; }
+.tools { order: 3; }
+.actions { order: 4; }
+.dock { order: 5; }
+.hint { order: 6; }
+
 .head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
 .eyebrow {
   margin: 0 0 2px; font-size: 11px; letter-spacing: 2.2px; text-transform: uppercase;
@@ -434,29 +442,39 @@ body[data-theme="glass"] .sheet-card {
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
 /* ---------- 宽屏 / 横屏 ---------- */
-@media (min-width: 820px) and (orientation: landscape) {
+/* ---------- 横屏：棋盘在左，信息列在右 ---------- */
+@media (orientation: landscape) and (min-width: 640px) and (min-height: 340px) {
   .app {
-    max-width: 980px;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 340px;
-    grid-template-rows: auto auto 1fr auto auto;
-    grid-template-areas:
-      "head head"
-      "stage tools"
-      "stage actions"
-      "stage dock"
-      "stage hint";
-    column-gap: 28px; align-content: center;
+    max-width: 1160px;
     min-height: 100dvh;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 22px;
+    --bw: min(calc(100dvh - 26px), calc(100vw - 400px), 760px);
+    padding: 12px 20px;
   }
-  .head { grid-area: head; }
-  .stage { grid-area: stage; align-self: start; }
-  .tools { grid-area: tools; align-self: end; }
-  .actions { grid-area: actions; }
-  .dock { grid-area: dock; }
-  .hint { grid-area: hint; }
-  .board { max-width: min(56vh, 520px); }
-  .stage { justify-self: center; }
+  .stage {
+    order: 1;
+    flex: 0 0 auto;
+    width: var(--bw);
+    height: var(--bw);
+    align-self: center;
+  }
+  .side {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    order: 2;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .head, .tools, .actions, .dock { order: 0; }
+  .head h1 { font-size: 44px; }
+  .head .eyebrow { margin-bottom: 2px; }
+  .head .meta { margin-top: 4px; }
+  .hint { display: none; }
+  .ai-banner { position: absolute; left: 10px; right: 10px; bottom: 10px; }
 }
 
 /* ---------- 深色 ---------- */
