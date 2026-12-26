@@ -36,7 +36,7 @@
 ```bash
 cd native
 export ANDROID_SDK=$HOME/Android/Sdk     # 需要 build-tools 34.0.0 + platforms/android-34
-./build.sh                                # 产出 2048-dual-v2.0.0.apk
+./build.sh                                # 产出 2048-dual-v2.0.1.apk
 ```
 
 aapt2 → javac → d8 → zip → zipalign → apksigner 的手工流水线，不依赖 Gradle。
