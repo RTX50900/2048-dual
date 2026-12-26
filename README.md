@@ -11,7 +11,11 @@
 | --- | --- |
 | ![设置](native/shots/app-settings.png) | ![统计](native/shots/app-stats.png) |
 
-> 以上四张图是**由本工程的 Activity 真实渲染**出来的（Robolectric 原生图形后端把 View 树画成 PNG），
+| 深色背景（自动换浅色字） | 5×5 |
+| --- | --- |
+| ![深色](native/shots/app-glass-dark.png) | ![5x5](native/shots/app-5x5.png) |
+
+> 以上六张图是**由本工程的 Activity 真实渲染**出来的（Robolectric 原生图形后端把 View 树画成 PNG），
 > 不是设计稿，也不是网页截图。
 
 ## 功能
@@ -79,5 +83,6 @@ legacy-webview/      v1.x 的 WebView 版本（H5 + Java 壳），仅作存档
 
 ## 版本
 
-- **v2.0.0**（2026-12-26）原生重写：纯 Java 自绘、双皮肤、玻璃浓度 / 背景色实时可调、统计曲线、每日挑战、expectimax AI、撤销与倍率、3/4/5 尺寸与自定义目标。
+- **v2.0.1**（2026-12-26）截图为真实渲染补深色与 5×5；分段控件加轨道、色板加描边、加分飘字限定在棋盘内、深色底方块与文字重调。
+- v2.0.0（2026-12-26）原生重写：纯 Java 自绘、双皮肤、玻璃浓度 / 背景色实时可调、统计曲线、每日挑战、expectimax AI、撤销与倍率、3/4/5 尺寸与自定义目标。
 - v1.0.1 / v1.0.0 WebView 版本，已归档到 `legacy-webview/`。

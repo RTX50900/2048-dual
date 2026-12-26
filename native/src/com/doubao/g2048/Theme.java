@@ -52,8 +52,8 @@ public class Theme {
     }
 
     public int ink3() {
-        if (isGlass()) return hasDarkBg() ? 0xFF9AA6BC : 0xFF8A94A3;
-        return hasDarkBg() ? 0xFF7C8794 : 0xFF8A94A3;
+        if (isGlass()) return hasDarkBg() ? 0xFFB4BED2 : 0xFF8A94A3;
+        return hasDarkBg() ? 0xFF99A4B4 : 0xFF8A94A3;
     }
 
     public int brand() {
@@ -100,6 +100,13 @@ public class Theme {
 
     // 方块配色
     public int tileBg(int v) {
+        int base = tileBgRaw(v);
+        // 深色背景上纯白方块太刺眼，往底色里收一点
+        if (hasDarkBg()) return mix(base, isGlass() ? 0xFF1B2030 : 0xFF14171F, isGlass() ? 0.24f : 0.18f);
+        return base;
+    }
+
+    private int tileBgRaw(int v) {
         if (isGlass()) {
             switch (v) {
                 case 2: return 0xFFF8FBFF;

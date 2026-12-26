@@ -279,6 +279,7 @@ public class MainActivity extends Activity {
 
         backdrop = new Widgets.Backdrop(this);
         backdrop.setGlass(theme.isGlass());
+        backdrop.setDark(theme.hasDarkBg());
         root.addView(backdrop, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
@@ -303,7 +304,7 @@ public class MainActivity extends Activity {
 
         LinearLayout titles = new LinearLayout(this);
         titles.setOrientation(LinearLayout.VERTICAL);
-        tvMode = text("经典模式", 11.5f, theme.ink3(), false);
+        tvMode = text("经典模式", 11.5f, theme.hasDarkBg() ? theme.ink2() : theme.ink3(), false);
         TextView big = text("2048", 46f, theme.ink(), true);
         big.setLetterSpacing(-0.02f);
         LinearLayout metaRow = new LinearLayout(this);
@@ -374,6 +375,7 @@ public class MainActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, Theme.dp(44));
         tlp.topMargin = Theme.dp(14);
         sizeSeg = new Widgets.SegView(this, new String[]{"3×3", "4×4", "5×5"}, theme.brand(), 22);
+        sizeSeg.setBackground(theme.solid(22, theme.card()));
         int sel = engine.size == 3 ? 0 : engine.size == 5 ? 2 : 1;
         sizeSeg.setSelected(sel, false);
         sizeSeg.setOnPick(new Widgets.SegView.OnPick() {
@@ -639,22 +641,10 @@ public class MainActivity extends Activity {
     }
 
     private void addGain(int v) {
-        final TextView gain = text("+" + v, 14f, theme.brand(), true);
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.leftMargin = screenW() - Theme.dp(96);
-        lp.topMargin = Theme.dp(104);
-        gain.setAlpha(1f);
-        root.addView(gain, lp);
-        gain.animate().translationY(-Theme.dpf(26)).alpha(0f).setDuration(650).withEndAction(new Runnable() {
-            @Override
-            public void run() {
-                try {
-                    root.removeView(gain);
-                } catch (Throwable ignored) {
-                }
-            }
-        }).start();
+        try {
+            board.showGain(v);
+        } catch (Throwable ignored) {
+        }
     }
 
     private void newGame() {
@@ -1077,6 +1067,11 @@ public class MainActivity extends Activity {
 
         c.addView(section("外观"));
         final Widgets.SegView seg = new Widgets.SegView(this, new String[]{"鸿蒙风格", "液态玻璃"}, theme.brand(), 22);
+        // 弹层底色是白的，给分段控件垫一条浅色轨道，未选项才不会"飘"在白纸上
+        android.graphics.drawable.GradientDrawable track = new android.graphics.drawable.GradientDrawable();
+        track.setColor(theme.cell());
+        track.setCornerRadius(Theme.dpf(22));
+        seg.setBackground(track);
         seg.setSelected(theme.skin == Theme.GLASS ? 1 : 0, false);
         seg.setOnPick(new Widgets.SegView.OnPick() {
             @Override
@@ -1102,6 +1097,9 @@ public class MainActivity extends Activity {
         SeekBar gb = new SeekBar(this);
         gb.setMax(100);
         gb.setProgress(theme.glassPct);
+        gb.setProgressTintList(android.content.res.ColorStateList.valueOf(theme.brand()));
+        gb.setThumbTintList(android.content.res.ColorStateList.valueOf(theme.brand()));
+        gb.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(theme.stroke()));
         gb.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override
             public void onProgressChanged(SeekBar seekBar, int p, boolean fromUser) {
@@ -1235,15 +1233,18 @@ public class MainActivity extends Activity {
             final int col = colors[i];
             FrameLayout wrap = new FrameLayout(this);
             View dot = new View(this);
+            // 浅色底在白弹层上几乎看不见，统一描一圈淡边
+            GradientDrawable dg;
             if (col == -1) {
-                GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                dg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
                         new int[]{0xFFEFF2FA, 0xFFFFD9E8});
-                g.setCornerRadius(Theme.dpf(14));
-                dot.setBackground(g);
             } else {
-                dot.setBackground(theme.solid(14, col));
+                dg = new GradientDrawable();
+                dg.setColor(col);
             }
-            dot.setAlpha(col == -1 ? 1f : 1f);
+            dg.setCornerRadius(Theme.dpf(15));
+            dg.setStroke(Theme.dp(1), Theme.withAlpha(theme.ink(), 0.14f));
+            dot.setBackground(dg);
             FrameLayout.LayoutParams dlp = new FrameLayout.LayoutParams(Theme.dp(30), Theme.dp(30));
             dlp.gravity = Gravity.CENTER;
             wrap.addView(dot, dlp);

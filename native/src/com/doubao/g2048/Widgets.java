@@ -22,6 +22,7 @@ public class Widgets {
     public static class Backdrop extends View {
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         private boolean glass = true;
+        private boolean dark = false;
         private int tintA = 0xFFFFC7D9, tintB = 0xFFBBD4FF, tintC = 0xFFB9F0DE;
 
         public Backdrop(Context c) {
@@ -31,6 +32,11 @@ public class Widgets {
 
         public void setGlass(boolean g) {
             glass = g;
+            invalidate();
+        }
+
+        public void setDark(boolean d) {
+            dark = d;
             invalidate();
         }
 
@@ -45,9 +51,12 @@ public class Widgets {
         protected void onDraw(Canvas canvas) {
             if (!glass) return;
             float w = getWidth(), h = getHeight();
-            drawBlob(canvas, w * 0.12f, h * 0.10f, w * 0.62f, tintA, 90);
-            drawBlob(canvas, w * 0.92f, h * 0.26f, w * 0.58f, tintB, 95);
-            drawBlob(canvas, w * 0.42f, h * 0.92f, w * 0.70f, tintC, 80);
+            // 深色底上光斑要收敛，否则粉彩混进深色会发灰发脏
+            float k = dark ? 0.52f : 1f;
+            drawBlob(canvas, w * 0.10f, h * 0.08f, w * 0.72f, tintA, (int) (150 * k));
+            drawBlob(canvas, w * 0.94f, h * 0.24f, w * 0.66f, tintB, (int) (155 * k));
+            drawBlob(canvas, w * 0.30f, h * 0.62f, w * 0.70f, tintB, (int) (70 * k));
+            drawBlob(canvas, w * 0.46f, h * 0.94f, w * 0.80f, tintC, (int) (130 * k));
         }
 
         private void drawBlob(Canvas canvas, float cx, float cy, float r, int color, int alpha) {

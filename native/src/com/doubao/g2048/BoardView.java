@@ -36,6 +36,11 @@ public class BoardView extends View {
     private long spawnAt = 0;
     private float spawnX = -1, spawnY = -1;
 
+    // 加分飘字：画在棋盘内部，不越界压到头部卡片
+    private int gain = 0;
+    private long gainAt = 0;
+    private static final long GAIN_MS = 650;
+
     private float downX, downY;
     private boolean tracking = false;
 
@@ -68,6 +73,13 @@ public class BoardView extends View {
         this.spawnX = spawnX0;
         this.spawnY = spawnY0;
         this.spawnAt = animStart + ANIM_MS - 30;
+        invalidate();
+    }
+
+    /** 播一次「+分」飘字，坐标限定在棋盘内 */
+    public void showGain(int v) {
+        gain = v;
+        gainAt = SystemClock.uptimeMillis();
         invalidate();
     }
 
@@ -169,6 +181,27 @@ public class BoardView extends View {
                     if (k < 1f) postInvalidateOnAnimation();
                 }
                 drawTile(canvas, cx(x), cx(y), v, scale, 255);
+            }
+        }
+
+        // 加分飘字：裁剪在棋盘内，从右上角往上淡出
+        if (gain > 0) {
+            long g = now - gainAt;
+            if (g < GAIN_MS) {
+                float k = g / (float) GAIN_MS;
+                int a = (int) (255 * (1f - k * 0.92f));
+                textPaint.setTextSize(Theme.dpf(15));
+                textPaint.setTextAlign(Paint.Align.RIGHT);
+                textPaint.setColor((theme.brand() & 0x00FFFFFF) | (a << 24));
+                float y = pad + Theme.dpf(24) - Theme.dpf(18) * k;
+                canvas.save();
+                canvas.clipRect(0, 0, getWidth(), getHeight());
+                canvas.drawText("+" + gain, getWidth() - pad - Theme.dpf(6), y, textPaint);
+                canvas.restore();
+                textPaint.setTextAlign(Paint.Align.CENTER);
+                postInvalidateOnAnimation();
+            } else {
+                gain = 0;
             }
         }
     }

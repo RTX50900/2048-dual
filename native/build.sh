@@ -10,7 +10,7 @@ AJAR="$SDK/platforms/android-34/android.jar"
 KS="${KEYSTORE:-$HOME/.android/debug.keystore}"
 KS_PASS="${KS_PASS:-android}"
 KS_ALIAS="${KS_ALIAS:-androiddebugkey}"
-OUT="${OUT:-2048-dual-v2.0.0.apk}"
+OUT="${OUT:-2048-dual-v2.0.1.apk}"
 
 if [ ! -f "$KS" ]; then
   mkdir -p "$(dirname "$KS")"
@@ -34,8 +34,8 @@ echo "==> aapt2 link"
   --java build/gen \
   --min-sdk-version 23 \
   --target-sdk-version 34 \
-  --version-code 3 \
-  --version-name 2.0.0 \
+  --version-code 4 \
+  --version-name 2.0.1 \
   --auto-add-overlay
 
 echo "==> javac"

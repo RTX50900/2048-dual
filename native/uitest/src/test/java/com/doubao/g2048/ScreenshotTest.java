@@ -116,6 +116,38 @@ public class ScreenshotTest {
         Shadows.shadowOf(Looper.getMainLooper()).idle();
         shot(a.getWindow().getDecorView().findViewById(android.R.id.content), "app-stats.png");
 
+        // 深色背景 + 玻璃：验证背景色可调、深底自动换浅色字
+        call(a, "closeSheet");
+        theme.skin = Theme.GLASS;
+        theme.customBg = 0xFF14171F;
+        theme.glassPct = 55;
+        call(a, "rebuildTheme");
+        Thread.sleep(300);
+        shot(a.getWindow().getDecorView().findViewById(android.R.id.content), "app-glass-dark.png");
+
+        // 5×5 变体
+        theme.skin = Theme.GLASS;
+        theme.customBg = -1;
+        theme.glassPct = 62;
+        call(a, "rebuildTheme");
+        Thread.sleep(200);
+        Field ef = MainActivity.class.getDeclaredField("engine");
+        ef.setAccessible(true);
+        Engine eng = (Engine) ef.get(a);
+        eng.size = 5;
+        Field sf = MainActivity.class.getDeclaredField("sizeSeg");
+        sf.setAccessible(true);
+        ((Widgets.SegView) sf.get(a)).setSelected(2, false);
+        call(a, "newGame");
+        Thread.sleep(300);
+        KeyEvent kd = new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_LEFT);
+        for (int i = 0; i < 6; i++) {
+            a.onKeyDown(KeyEvent.KEYCODE_DPAD_LEFT, kd);
+            a.onKeyDown(KeyEvent.KEYCODE_DPAD_UP, new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_UP));
+        }
+        Thread.sleep(300);
+        shot(a.getWindow().getDecorView().findViewById(android.R.id.content), "app-5x5.png");
+
         controller.pause().stop().destroy();
     }
 }
