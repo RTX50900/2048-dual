@@ -6,6 +6,33 @@
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#F1F3F5">
 <title>2048 · 双生</title>
+<style>
+#fatal{position:fixed;top:0;right:0;bottom:0;left:0;z-index:9999;display:none;padding:18px 16px;background:#0E1116;color:#E8EDF5;font:13px/1.65 -apple-system,"PingFang SC","Noto Sans SC",sans-serif;overflow:auto;white-space:pre-wrap;word-break:break-all}
+#fatal b{color:#FF7B72;display:block;margin-bottom:8px;font-size:15px}
+</style>
+<script>
+(function () {
+  function show(title, detail) {
+    var el = document.getElementById('fatal');
+    if (!el) { el = document.createElement('div'); el.id = 'fatal'; document.body.appendChild(el); }
+    el.style.display = 'block';
+    el.innerHTML = '<b></b>';
+    el.firstChild.textContent = String(title || '出错了');
+    el.appendChild(document.createTextNode('\n' + String(detail || '')));
+  }
+  window.__fatal = show;
+  window.__fatalHide = function () {
+    var el = document.getElementById('fatal');
+    if (el) el.style.display = 'none';
+  };
+  window.addEventListener('error', function (e) {
+    if (!e || !e.message) return;
+    show('脚本出错：' + e.message, (e.filename || '') + ':' + (e.lineno || '') + '\n' + (e.error && e.error.stack ? e.error.stack : ''));
+  }, true);
+  window.addEventListener('unhandledrejection', function (e) { show('异步出错', e && e.reason ? String(e.reason) : ''); });
+})();
+</script>
+
 <link rel="stylesheet" href="glass.css">
 <link rel="stylesheet" href="app.css">
 </head>
@@ -228,5 +255,24 @@
 <script src="engine.js"></script>
 <script src="ai.js"></script>
 <script src="app.js"></script>
+<script>
+var __tries = 0;
+var __watch = setInterval(function () {
+  var grid = document.querySelector('#grid');
+  var board = document.querySelector('#board');
+  var ok = grid && grid.querySelector('.cell') && board && board.getBoundingClientRect().height >= 40;
+  if (ok) {
+    clearInterval(__watch);
+    if (window.__fatalHide) window.__fatalHide();
+    return;
+  }
+  if (++__tries >= 3) {
+    clearInterval(__watch);
+    if (window.__fatal) window.__fatal('棋盘没有渲染出来（布局或脚本未生效）',
+      '屏幕 ' + window.innerWidth + '×' + window.innerHeight + '\nUA: ' + navigator.userAgent);
+  }
+}, 2000);
+</script>
+<div id="fatal"></div>
 </body>
 </html>

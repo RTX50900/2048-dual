@@ -7,31 +7,54 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
+import android.util.Log;
+import android.util.TypedValue;
 import android.view.Display;
-import android.view.KeyEvent;
+import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.Window;
-import android.view.WindowInsets;
-import android.view.WindowInsetsController;
-import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.ScrollView;
+import android.widget.TextView;
 import android.widget.Toast;
 
 public class MainActivity extends Activity {
 
+    private static final String TAG = "g2048";
+    private static final String HOME = "file:///android_asset/www/index.html";
+
+    private FrameLayout root;
     private WebView web;
+    private View splash;
     private long lastBackAt = 0L;
+    private boolean pageReady = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        getWindow().setBackgroundDrawableResource(R.color.window_bg);
-        setupImmersive();
+        try {
+            build();
+        } catch (Throwable t) {
+            Log.e(TAG, "onCreate failed", t);
+            showFatal("启动失败", Log.getStackTraceString(t));
+        }
+    }
+
+    private void build() {
+        Window w = getWindow();
+        w.setBackgroundDrawableResource(R.color.window_bg);
+        hideBars();
+
+        root = new FrameLayout(this);
+        root.setBackgroundColor(0xFFF1F3F5);
 
         web = new WebView(this);
         web.setBackgroundColor(0xFFF1F3F5);
@@ -52,58 +75,106 @@ public class MainActivity extends Activity {
         s.setAllowFileAccess(true);
         s.setAllowContentAccess(true);
         s.setLoadsImagesAutomatically(true);
-        s.setMediaPlaybackRequiresUserGesture(false);
         s.setSupportZoom(false);
         s.setBuiltInZoomControls(false);
         s.setDisplayZoomControls(false);
         s.setUseWideViewPort(false);
         s.setLoadWithOverviewMode(false);
-        s.setTextZoom(100); // 固定字号，避免系统字体缩放把版面撑坏
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            s.setSafeBrowsingEnabled(false);
-        }
+        s.setTextZoom(100);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
             s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         }
 
-        web.setWebViewClient(new WebViewClient());
-        web.setWebChromeClient(new WebChromeClient());
-        web.addJavascriptInterface(new Bridge(), "Android");
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                pageReady = true;
+                hideSplash();
+            }
 
-        setContentView(web);
-        web.loadUrl("file:///android_asset/www/index.html");
+            @Override
+            public void onReceivedError(WebView view, int errorCode, String description, String failingUrl) {
+                showFatal("页面加载失败", errorCode + " " + description + "\n" + failingUrl);
+            }
+        });
+        web.setWebChromeClient(new WebChromeClient());
+        web.addJavascriptInterface(new Bridge(this), "Android");
+
+        root.addView(web, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        // 原生启动页：盖在 WebView 上，页面绘制完成后移除
+        splash = buildSplash();
+        root.addView(splash, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        setContentView(root);
+        web.loadUrl(HOME);
+
+        // 页面 6 秒还没好也要收掉启动页，避免一直挡着
+        root.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                hideSplash();
+            }
+        }, 6000);
     }
 
-    private void setupImmersive() {
-        Window w = getWindow();
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            w.setDecorFitsSystemWindows(false);
-            WindowInsetsController c = w.getInsetsController();
-            if (c != null) {
-                c.hide(WindowInsets.Type.statusBars());
-                c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
-                c.setSystemBarsAppearance(WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS,
-                        WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
+    private View buildSplash() {
+        FrameLayout box = new FrameLayout(this);
+        box.setBackgroundColor(0xFFF1F3F5);
+        ImageView logo = new ImageView(this);
+        logo.setImageResource(R.drawable.splash_logo);
+        int size = (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 96, getResources().getDisplayMetrics());
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(size, size);
+        lp.gravity = Gravity.CENTER;
+        box.addView(logo, lp);
+        return box;
+    }
+
+    private void hideSplash() {
+        try {
+            if (splash != null && splash.getParent() != null) {
+                root.removeView(splash);
             }
-        } else {
-            w.getDecorView().setSystemUiVisibility(
+            splash = null;
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private void hideBars() {
+        try {
+            Window w = getWindow();
+            View dv = w.getDecorView();
+            dv.setSystemUiVisibility(
                     View.SYSTEM_UI_FLAG_LAYOUT_STABLE
                             | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-                            | View.SYSTEM_UI_FLAG_FULLSCREEN
-                            | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
-                            | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+                            | View.SYSTEM_UI_FLAG_FULLSCREEN);
+        } catch (Throwable ignored) {
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            WindowManager.LayoutParams lp = w.getAttributes();
-            lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
-            w.setAttributes(lp);
+    }
+
+    private void showFatal(String title, String detail) {
+        try {
+            hideSplash();
+            ScrollView sv = new ScrollView(this);
+            sv.setBackgroundColor(0xFF0E1116);
+            TextView tv = new TextView(this);
+            tv.setText(title + "\n\n" + detail);
+            tv.setTextColor(0xFFE8EDF5);
+            tv.setTextSize(12f);
+            tv.setPadding(40, 60, 40, 60);
+            tv.setTextIsSelectable(true);
+            sv.addView(tv);
+            setContentView(sv);
+        } catch (Throwable ignored) {
         }
     }
 
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
-        if (hasFocus) setupImmersive();
+        if (hasFocus) hideBars();
     }
 
     @Override
@@ -130,50 +201,59 @@ public class MainActivity extends Activity {
             super.onBackPressed();
             return;
         }
-        web.evaluateJavascript("(function(){try{return !!(window.__onBack&&window.__onBack())}catch(e){return false}})()",
-                new ValueCallback<String>() {
-                    @Override
-                    public void onReceiveValue(String value) {
-                        if (!"true".equals(value)) {
-                            long now = System.currentTimeMillis();
-                            if (now - lastBackAt < 2000) {
-                                finish();
-                            } else {
-                                lastBackAt = now;
-                                Toast.makeText(MainActivity.this, "再按一次退出", Toast.LENGTH_SHORT).show();
+        try {
+            web.evaluateJavascript(
+                    "(function(){try{return !!(window.__onBack&&window.__onBack())}catch(e){return false}})()",
+                    new ValueCallback<String>() {
+                        @Override
+                        public void onReceiveValue(String value) {
+                            if (!"true".equals(value)) {
+                                long now = System.currentTimeMillis();
+                                if (now - lastBackAt < 2000) {
+                                    finish();
+                                } else {
+                                    lastBackAt = now;
+                                    Toast.makeText(MainActivity.this, "再按一次退出", Toast.LENGTH_SHORT).show();
+                                }
                             }
                         }
-                    }
-                });
+                    });
+        } catch (Throwable t) {
+            super.onBackPressed();
+        }
     }
 
-    @Override
-    public boolean onKeyDown(int keyCode, KeyEvent event) {
-        // 实体键盘：把方向键/WASD 交给 WebView 里的游戏处理（WebView 自身即可），这里只处理音量键之外的默认行为
-        return super.onKeyDown(keyCode, event);
+    private void buzz(int ms) {
+        try {
+            Vibrator v = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
+            if (v == null || !v.hasVibrator()) return;
+            int d = Math.max(4, Math.min(ms, 60));
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                v.vibrate(VibrationEffect.createOneShot(d, VibrationEffect.DEFAULT_AMPLITUDE));
+            } else {
+                v.vibrate(d);
+            }
+        } catch (Throwable ignored) {
+        }
     }
 
-    private class Bridge {
+    /** 与网页通信；必须是 public static，避免反射访问内部类失败 */
+    public static class Bridge {
+        private final MainActivity act;
+
+        Bridge(MainActivity a) {
+            this.act = a;
+        }
 
         @JavascriptInterface
         public void vibrate(int ms) {
-            try {
-                Vibrator v = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
-                if (v == null || !v.hasVibrator()) return;
-                int d = Math.max(4, Math.min(ms, 60));
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    v.vibrate(VibrationEffect.createOneShot(d, VibrationEffect.DEFAULT_AMPLITUDE));
-                } else {
-                    v.vibrate(d);
-                }
-            } catch (Throwable ignored) {
-            }
+            act.buzz(ms);
         }
 
         @JavascriptInterface
         public double refreshRate() {
             try {
-                Display d = getWindowManager().getDefaultDisplay();
+                Display d = act.getWindowManager().getDefaultDisplay();
                 double r = d.getRefreshRate();
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                     Display.Mode m = d.getMode();
@@ -195,23 +275,20 @@ public class MainActivity extends Activity {
             return "android";
         }
 
-        /** 同步系统栏配色：color 为 #RRGGBB，lightBg 表示背景偏亮（需要深色图标） */
+        @JavascriptInterface
+        public String version() {
+            return "1.0.1";
+        }
+
         @JavascriptInterface
         public void setChrome(final String color, final boolean lightBg) {
-            runOnUiThread(new Runnable() {
+            act.runOnUiThread(new Runnable() {
                 @Override
                 public void run() {
                     try {
                         int c = Color.parseColor(color);
-                        Window w = getWindow();
+                        Window w = act.getWindow();
                         w.setNavigationBarColor(c);
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                            View dv = w.getDecorView();
-                            int flags = dv.getSystemUiVisibility();
-                            if (lightBg) flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
-                            else flags &= ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
-                            dv.setSystemUiVisibility(flags);
-                        }
                     } catch (Throwable ignored) {
                     }
                 }
@@ -220,21 +297,37 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void toast(final String msg) {
-            runOnUiThread(new Runnable() {
+            act.runOnUiThread(new Runnable() {
                 @Override
                 public void run() {
-                    Toast.makeText(MainActivity.this, msg, Toast.LENGTH_SHORT).show();
+                    try {
+                        Toast.makeText(act, msg, Toast.LENGTH_SHORT).show();
+                    } catch (Throwable ignored) {
+                    }
                 }
             });
         }
 
         @JavascriptInterface
         public void keepAwake(final boolean on) {
-            runOnUiThread(new Runnable() {
+            act.runOnUiThread(new Runnable() {
                 @Override
                 public void run() {
-                    if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-                    else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                    try {
+                        if (on) act.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                        else act.getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                    } catch (Throwable ignored) {
+                    }
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void fatal(final String title, final String detail) {
+            act.runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    act.showFatal(title, detail);
                 }
             });
         }
