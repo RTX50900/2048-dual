@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#F1F3F5">
+<title>2048 · 双生</title>
+<link rel="stylesheet" href="glass.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body data-theme="hos">
+<div class="app" id="app">
+  <div class="bg" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+
+  <header class="head">
+    <div class="titles">
+      <p class="eyebrow"><span id="modeLabel">经典</span></p>
+      <h1>2048</h1>
+      <p class="meta">
+        <span>步数 <b id="moves">0</b></span><i></i>
+        <span>用时 <b id="clock">00:00</b></span>
+        <span class="combo" id="comboChip" hidden>×<b id="comboVal">1.0</b></span>
+      </p>
+    </div>
+    <div class="scores">
+      <div class="score"><span>分数</span><b id="score">0</b><em>最高 <i id="best">0</i></em><div id="gainBox"></div></div>
+      <div class="score"><span>最大</span><b id="maxTile">0</b><em>目标 <i id="targetLabel">2048</i></em></div>
+    </div>
+  </header>
+
+  <section class="stage">
+    <div class="board" id="board" tabindex="0" role="grid" aria-label="棋盘">
+      <div id="grid"></div>
+      <div id="tiles" aria-hidden="true"></div>
+      <div class="overlay" id="overlay" hidden>
+        <div class="ov-card" role="dialog" aria-modal="true" aria-labelledby="ovTitle">
+          <h2 id="ovTitle">没有可合并的方块了</h2>
+          <p id="ovText">得分 0 · 步数 0</p>
+          <div class="ov-actions">
+            <button class="btn ghost" id="ovSecond" hidden>撤销一步</button>
+            <button class="btn primary" id="ovPrimary">新游戏</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="ai-banner" id="aiBanner" hidden>
+      <span class="pulse"></span>AI 演示中 · 前瞻 <b id="aiDepth">–</b>
+      <button class="mini" data-act="ai-stop">停止</button>
+    </div>
+  </section>
+
+  <div class="tools" id="tools">
+    <div class="seg" id="sizeTabs" role="tablist" aria-label="棋盘尺寸">
+      <button type="button" data-size="3" role="tab" aria-selected="false">3×3</button>
+      <button type="button" data-size="4" role="tab" aria-selected="true">4×4</button>
+      <button type="button" data-size="5" role="tab" aria-selected="false">5×5</button>
+    </div>
+    <div class="tools-r">
+      <span class="chip" id="modeChip" hidden>每日</span>
+      <label class="switch"><input type="checkbox" id="sound" checked><span>音效</span></label>
+    </div>
+  </div>
+
+  <div class="actions" id="actions">
+    <button type="button" class="btn" id="undo" data-act="undo">撤销<b id="undoCount">3</b></button>
+    <button type="button" class="btn primary" id="newGame" data-act="new">新游戏</button>
+  </div>
+
+  <nav class="dock">
+    <button type="button" data-act="stats">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V10M10 19V5M16 19v-6M22 19H2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      <span>统计</span>
+    </button>
+    <button type="button" data-act="daily">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v3M17 3v3M4 9h16M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      <span>每日</span>
+    </button>
+    <button type="button" data-act="ai">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.2 4.6 5 .7-3.6 3.6.9 5-4.5-2.4-4.5 2.4.9-5L4.8 8.3l5-.7L12 3Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+      <span>AI</span>
+    </button>
+    <button type="button" data-act="settings">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 2.8v2.4M12 18.8v2.4M4.9 4.9l1.7 1.7M17.4 17.4l1.7 1.7M2.8 12h2.4M18.8 12h2.4M4.9 19.1l1.7-1.7M17.4 6.6l1.7-1.7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      <span>设置</span>
+    </button>
+  </nav>
+
+  <p class="hint">方向键 / WASD · 手机滑动 · 每一步只合并一次</p>
+</div>
+
+<!-- ============ 统计 ============ -->
+<div class="sheet" id="sheetStats" hidden>
+  <div class="sheet-card">
+    <header class="sheet-head"><h2>统计</h2><button type="button" class="x" data-act="close" aria-label="关闭">✕</button></header>
+    <div class="tiles-stat" id="statNow"></div>
+    <div class="chart-wrap">
+      <canvas id="chart" aria-label="本局分数曲线"></canvas>
+      <p class="chart-empty" id="chartEmpty">还没有数据，走一步就会出现曲线</p>
+    </div>
+    <h3 class="sub">历史对局</h3>
+    <div class="hist" id="historyList"></div>
+  </div>
+</div>
+
+<!-- ============ 每日挑战 ============ -->
+<div class="sheet" id="sheetDaily" hidden>
+  <div class="sheet-card">
+    <header class="sheet-head"><h2>每日挑战</h2><button type="button" class="x" data-act="close" aria-label="关闭">✕</button></header>
+    <p class="sheet-lead">每天一局固定的 4×4 棋盘，全世界同一天开局相同。种子由日期生成，规则固定：不撤销、不开倍率。</p>
+    <div class="daily-card" id="dailyCard"></div>
+    <div class="sheet-actions">
+      <button type="button" class="btn primary" data-act="daily-start">开始今日挑战</button>
+    </div>
+    <p class="sheet-note">重开今日会重新开始同一副牌，历史最好成绩保留。</p>
+  </div>
+</div>
+
+<!-- ============ AI ============ -->
+<div class="sheet" id="sheetAI" hidden>
+  <div class="sheet-card">
+    <header class="sheet-head"><h2>AI 演示</h2><button type="button" class="x" data-act="close" aria-label="关闭">✕</button></header>
+    <p class="sheet-lead">expectimax 搜索：把「随机出新块」当作概率节点评估，深度越深越慢。演示时你可以随时接管。</p>
+    <div class="ai-row">
+      <label class="row-label" for="aiSpeed">速度</label>
+      <input type="range" id="aiSpeed" min="60" max="600" step="20" value="220">
+      <b id="aiSpeedVal">220ms</b>
+    </div>
+    <div class="ai-stat" id="aiStat">还没有开始</div>
+    <div class="sheet-actions">
+      <button type="button" class="btn primary" data-act="ai-start">开始演示</button>
+      <button type="button" class="btn ghost" data-act="ai-stop">停止</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 设置 ============ -->
+<div class="sheet" id="sheetSettings" hidden>
+  <div class="sheet-card">
+    <header class="sheet-head"><h2>设置</h2><button type="button" class="x" data-act="close" aria-label="关闭">✕</button></header>
+
+    <h3 class="sub">外观</h3>
+    <div class="seg wide" id="themeTabs" role="tablist" aria-label="主题">
+      <button type="button" data-theme-set="hos" role="tab" aria-selected="true">鸿蒙风格</button>
+      <button type="button" data-theme-set="glass" role="tab" aria-selected="false">液态玻璃</button>
+    </div>
+    <div class="ai-row" id="glassRow">
+      <label class="row-label" for="glassRange">玻璃浓度</label>
+      <input type="range" id="glassRange" min="0" max="100" step="1" value="46">
+      <b id="glassVal">46%</b>
+    </div>
+
+    <h3 class="sub">规则</h3>
+    <div class="field">
+      <span class="row-label">目标值</span>
+      <div class="chips" id="targetChips">
+        <button type="button" data-target="512">512</button>
+        <button type="button" data-target="1024">1024</button>
+        <button type="button" data-target="2048" class="on">2048</button>
+        <button type="button" data-target="4096">4096</button>
+        <button type="button" data-target="8192">8192</button>
+        <button type="button" data-target="custom">自定义</button>
+      </div>
+    </div>
+    <div class="field">
+      <span class="row-label">撤销次数</span>
+      <div class="chips" id="undoChips">
+        <button type="button" data-undo="0">禁用</button>
+        <button type="button" data-undo="3" class="on">3 次</button>
+        <button type="button" data-undo="5">5 次</button>
+        <button type="button" data-undo="-1">无限</button>
+      </div>
+    </div>
+    <label class="line"><span>倍率模式</span><input type="checkbox" id="comboSwitch"><i></i></label>
+    <p class="sheet-note">连续有合并的步数会累积倍率（最高 ×2.0），空推一步清零。只影响得分，不影响棋盘。</p>
+
+    <h3 class="sub">反馈</h3>
+    <label class="line"><span>音效</span><input type="checkbox" id="soundSwitch"><i></i></label>
+    <label class="line"><span>震动</span><input type="checkbox" id="hapticSwitch"><i></i></label>
+
+    <h3 class="sub">设备</h3>
+    <div class="kv"><span>屏幕刷新率</span><b id="hzVal">—</b></div>
+    <div class="kv"><span>渲染</span><b id="gpuVal">WebView</b></div>
+    <div class="sheet-actions">
+      <button type="button" class="btn ghost" data-act="reset">清空全部数据</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 玩法 ============ -->
+<div class="sheet" id="sheetHelp" hidden>
+  <div class="sheet-card">
+    <header class="sheet-head"><h2>怎么玩</h2><button type="button" class="x" data-act="close" aria-label="关闭">✕</button></header>
+    <p class="sheet-lead">滑动或按方向键，让相同数字撞在一起合并成它们的和，拼到目标值就算通关。</p>
+    <ul class="rules">
+      <li>每次移动，所有方块一起推向同一个方向。</li>
+      <li>同一行相邻的两个相同数字只合并一次，合并出来的方块本回合不再参与合并。</li>
+      <li>每次有效移动后，空白处随机出现 2（90%）或 4（10%）。</li>
+      <li>推不动的那一步不会生成新方块。</li>
+      <li>棋盘填满且四面都无可合并方块时结束。</li>
+    </ul>
+    <p class="sheet-note">撤销次数、倍率、目标值都在设置里；每日挑战固定规则，方便和别人比。</p>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="core.js"></script>
+<script src="button.js"></script>
+<script src="tabs.js"></script>
+<script src="track.js"></script>
+<script src="switch.js"></script>
+<script src="engine.js"></script>
+<script src="ai.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
