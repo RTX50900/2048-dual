@@ -1,5 +1,15 @@
+# 构建产物
 build/
-*.keystore
-__pycache__/
-*.pyc
+out/
+out_android/
+*.apk
+!native/release/*.apk
+
+# Gradle / IDE
+.gradle/
+.idea/
+local.properties
+*.iml
+
+# 系统
 .DS_Store
