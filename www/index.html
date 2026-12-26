@@ -90,6 +90,17 @@
 </div>
 
 <!-- ============ 统计 ============ -->
+<div class="ask" id="ask" hidden>
+  <div class="ask-card" role="dialog" aria-modal="true" aria-labelledby="askText">
+    <p id="askText"></p>
+    <input id="askInput" type="number" inputmode="numeric" hidden>
+    <div class="ask-btns">
+      <button type="button" class="btn" id="askNo">取消</button>
+      <button type="button" class="btn primary" id="askYes">确定</button>
+    </div>
+  </div>
+</div>
+
 <div class="sheet" id="sheetStats" hidden>
   <div class="sheet-card">
     <header class="sheet-head"><h2>统计</h2><button type="button" class="x" data-act="close" aria-label="关闭">✕</button></header>

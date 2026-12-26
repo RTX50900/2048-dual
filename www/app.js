@@ -27,6 +27,42 @@
     var m = Math.floor(sec / 60), s = sec % 60;
     return (m < 10 ? '0' + m : m) + ':' + (s < 10 ? '0' + s : s);
   }
+  /* ================= 兜底弹窗 ================= */
+  var askResolve = null;
+
+  function openAsk(opts) {
+    var box = $('#ask');
+    $('#askText').textContent = opts.text;
+    var inp = $('#askInput');
+    inp.hidden = !opts.input;
+    if (opts.input) { inp.value = opts.value || ''; }
+    $('#askYes').textContent = opts.ok || '确定';
+    box.hidden = false;
+    setTimeout(function () { if (opts.input) { inp.focus(); inp.select(); } else { $('#askYes').focus(); } }, 30);
+    return new Promise(function (res) { askResolve = res; });
+  }
+
+  function closeAsk(v) {
+    $('#ask').hidden = true;
+    if (askResolve) { var r = askResolve; askResolve = null; r(v); }
+  }
+
+  function askConfirm(text, ok) { return openAsk({ text: text, ok: ok }); }
+  function askInput(text, value) { return openAsk({ text: text, input: true, value: value, ok: '使用' }); }
+
+  function bindAsk() {
+    $('#askYes').addEventListener('click', function () {
+      var inp = $('#askInput');
+      closeAsk(inp.hidden ? true : inp.value);
+    });
+    $('#askNo').addEventListener('click', function () { closeAsk(null); });
+    $('#askInput').addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); closeAsk(this.value); }
+      if (e.key === 'Escape') closeAsk(null);
+    });
+    $('#ask').addEventListener('click', function (e) { if (e.target === this) closeAsk(null); });
+  }
+
   function toast(msg) {
     var t = $('#toast');
     t.textContent = msg;
@@ -525,10 +561,18 @@
   function switchSize(size) {
     var st = G.state;
     if (st.size === size) return;
-    if (st.moves > 0 && !confirm('切换棋盘会开一局新的，继续吗？')) {
-      syncChrome();
+    if (st.moves > 0) {
+      askConfirm('切换棋盘会开一局新的，继续吗？').then(function (ok) {
+        if (!ok) { syncChrome(); return; }
+        doSwitchSize(size);
+      });
       return;
     }
+    doSwitchSize(size);
+  }
+
+  function doSwitchSize(size) {
+    var st = G.state;
     stopAI();
     G.start({ size: size, target: st.target, mode: 'classic' });
     rebuild();
@@ -654,13 +698,14 @@
       return;
     }
     if (act === 'reset') {
-      if (confirm('清空所有数据（最高分、历史、设置）？')) {
+      askConfirm('清空所有数据（最高分、历史、设置）？').then(function (ok) {
+        if (!ok) return;
         G.resetAll();
         applyTheme('hos', { silent: true });
         rebuild();
         renderSettings();
         toast('已清空');
-      }
+      });
       return;
     }
     if (t.dataset.size) { switchSize(Number(t.dataset.size)); return; }
@@ -671,13 +716,14 @@
     }
     if (t.dataset.target) {
       if (t.dataset.target === 'custom') {
-        var v = window.prompt('输入目标值（256 ~ 65536）', String(G.state.target));
-        if (v === null) return;
-        var n = parseInt(v, 10);
-        if (!n || n < 256 || n > 65536) { toast('目标值要在 256 ~ 65536 之间'); return; }
-        G.setPrefs({ target: n });
-        G.start({ size: G.state.size, target: n, mode: 'classic' });
-        rebuild(); renderSettings();
+        askInput('输入目标值（256 ~ 65536）', String(G.state.target)).then(function (v) {
+          if (v === null) return;
+          var n = parseInt(v, 10);
+          if (!n || n < 256 || n > 65536) { toast('目标值要在 256 ~ 65536 之间'); return; }
+          G.setPrefs({ target: n });
+          G.start({ size: G.state.size, target: n, mode: 'classic' });
+          rebuild(); renderSettings();
+        });
         return;
       }
       var tv = Number(t.dataset.target);
@@ -733,6 +779,7 @@
   G.on('prefs', function () { syncChrome(); });
 
   /* ================= 启动 ================= */
+  bindAsk();
   G.load();
   document.body.dataset.theme = G.prefs.theme || 'hos';
   setGlass(G.prefs.glass);
@@ -761,6 +808,7 @@
   });
 
   window.__onBack = function () {
+    if (!$('#ask').hidden) { closeAsk(null); return true; }
     if (sheets.some(function (s) { return $(s) && !$(s).hidden; })) { closeAllSheets(); return true; }
     if (!overlay.hidden) { closeOverlay(); return true; }
     if (aiOn) { stopAI(); return true; }

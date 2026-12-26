@@ -171,17 +171,17 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public float refreshRate() {
+        public double refreshRate() {
             try {
                 Display d = getWindowManager().getDefaultDisplay();
-                float r = d.getRefreshRate();
+                double r = d.getRefreshRate();
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                     Display.Mode m = d.getMode();
                     if (m != null) r = Math.max(r, m.getRefreshRate());
                 }
                 return r;
             } catch (Throwable t) {
-                return 60f;
+                return 60.0;
             }
         }
 
